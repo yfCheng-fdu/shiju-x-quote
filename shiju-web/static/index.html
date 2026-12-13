@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拾句 · X 引用助手</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #202d2a;
+  --muted: #53635d;
+  --pine: #14654f;
+  --deep: #124a3c;
+  --line: #dce5df;
+  --rail: #f0f4ef;
+  --paper: #fafbf7;
+  --selected: #dceee4;
+  --amber: #8a4b13;
+  --radius: 15px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 15px/1.55 "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .48; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--pine); outline-offset: 3px;
+}
+a { color: var(--pine); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+p, h1, h2, h3 { margin: 0; }
+[hidden] { display: none !important; }
+.shell { display: grid; grid-template-columns: 274px minmax(0, 1fr); min-height: 100vh; }
+.sidebar { display: flex; flex-direction: column; min-height: 100vh; height: 100dvh; position: sticky; top: 0; border-right: 1px solid var(--line); background: var(--rail); padding: 27px 16px 16px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 3px 8px 24px; }
+.brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: white; background: var(--pine); font: bold 42px/1 Georgia, serif; padding-top: 5px; }
+.brand h1 { font-size: 24px; line-height: 1.1; letter-spacing: -.05em; }
+.brand small { color: var(--muted); font-size: 12px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; border-radius: 11px; background: #e6ebe5; }
+.tabs button { min-height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; }
+.tabs button[aria-selected="true"] { background: #fff; color: var(--ink); font-weight: 650; box-shadow: 0 1px 3px #253b2f12; }
+.entries { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 5px; overflow: auto; padding: 12px 0; }
+.row { width: 100%; text-align: left; border: 1px solid transparent; border-radius: 13px; background: transparent; padding: 12px; }
+.row:hover { background: #fff9; }
+.row[aria-current="true"] { background: var(--selected); border-color: #aacebc; }
+.row-title { display: flex; align-items: center; gap: 8px; font-size: 13px; min-width: 0; }
+.row-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-meta { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.row-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; font-size: 13px; }
+.avatar { width: 33px; height: 33px; flex: 0 0 auto; display: inline-grid; place-items: center; border-radius: 50%; font: 700 11px/1 system-ui, sans-serif; background: #e2eee7; color: #165e49; }
+.avatar[data-tone="1"] { background: #f4e9da; color: #93501c; }
+.avatar[data-tone="2"] { background: #e7e8f3; color: #52548e; }
+.avatar[data-tone="3"] { background: #e2edf2; color: #275b74; }
+.rail-footer { padding: 14px 3px 2px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.rail-footer > button { text-align: left; }
+.rail-status, .group { display: flex; align-items: center; gap: 8px; }
+.rail-status { padding: 0 3px; }
+.rail-status p { flex: 1; color: var(--muted); font-size: 12px; }
+.status-dot { flex: 0 0 7px; height: 7px; border-radius: 50%; background: #9ba9a0; }
+.status-dot.on { background: #258367; }
+.status-dot.warn { background: #b46b29; }
+.main { display: flex; flex-direction: column; min-width: 0; }
+.content { flex: 1; width: 100%; max-width: 1050px; align-self: center; padding: 29px 34px 26px; }
+.titlebar { display: flex; align-items: center; gap: 10px; margin-bottom: 19px; }
+.titlebar h2 { font-size: clamp(22px, 3vw, 27px); line-height: 1.3; letter-spacing: -.02em; }
+.titlebar .button { margin-left: auto; }
+.pill { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #e8f2ea; color: var(--deep); font-size: 11px; white-space: nowrap; }
+.pill.demo { color: var(--amber); background: #f5ecdb; }
+.card { margin-bottom: 18px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); }
+.original { padding: 18px 20px; }
+.original header { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 12px; }
+.original header p { color: var(--muted); font-size: 12px; margin-top: 1px; }
+.original a { flex-shrink: 0; font-size: 13px; }
+.source-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+.source-body.short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.writing { border-color: #a9c7b6; }
+.writing:focus-within { border-color: var(--pine); }
+.writing header, .writing footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px 17px; }
+.writing h3 { font-size: 16px; margin-right: auto; }
+.writing textarea { display: block; width: 100%; min-height: 160px; resize: vertical; padding: 9px 17px; border: 0; background: transparent; line-height: 1.75; outline: none; }
+.writing textarea:focus-visible { outline: 0; }
+.count { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.count.over, .warning { color: var(--amber); }
+.mnemonic { color: var(--muted); font-size: 13px; margin-top: 7px; }
+.warning { margin: 8px 0; font-size: 13px; }
+.empty { display: grid; place-items: center; min-height: 330px; padding: 30px; text-align: center; color: var(--muted); }
+.empty h3 { color: var(--ink); font-size: 18px; margin-bottom: 6px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; border-top: 1px solid var(--line); padding: 13px 31px; background: #fff; position: sticky; bottom: 0; }
+.actions .push { margin-left: auto; }
+.button { min-height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 14px; background: white; color: var(--ink); font-weight: 620; font-size: 13px; white-space: nowrap; }
+.button:hover:not(:disabled) { border-color: #a1bcae; }
+.button.primary { color: #fff; background: var(--pine); border-color: var(--pine); }
+.button.primary:hover:not(:disabled) { background: var(--deep); }
+.button.plain { border-color: transparent; background: transparent; color: var(--pine); }
+.button.plain:hover:not(:disabled) { background: #eaf1ea; border-color: transparent; }
+.button.small { min-height: 31px; padding: 3px 8px; font-size: 12px; }
+.danger { color: var(--amber) !important; }
+.toast { position: fixed; bottom: 79px; left: 50%; transform: translateX(-50%); padding: 10px 16px; max-width: min(88vw, 580px); border-radius: 12px; background: #173e31; color: #fff; font-size: 13px; z-index: 3; box-shadow: 0 6px 22px #2047382b; }
+dialog { border: 1px solid var(--line); border-radius: 18px; padding: 22px; width: min(540px, calc(100% - 28px)); max-height: calc(100dvh - 36px); color: var(--ink); background: var(--paper); box-shadow: 0 22px 80px #172b2450; }
+dialog::backdrop { background: #15291e65; }
+.dialog-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.dialog-title h2 { font-size: 21px; }
+.dialog-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 15px; }
+dialog label.field { display: grid; gap: 5px; margin: 12px 0; font-size: 13px; font-weight: 620; }
+dialog input:not([type="checkbox"]), dialog textarea, dialog select { padding: 8px 10px; background: white; border: 1px solid #cbd9d0; border-radius: 8px; min-width: 0; }
+dialog textarea { width: 100%; min-height: 123px; resize: vertical; }
+dialog input[type="checkbox"] { accent-color: var(--pine); }
+dialog .group.wrap { flex-wrap: wrap; margin: 11px 0; }
+dialog .group.wrap input:not([type="checkbox"]) { flex: 1; }
+dialog .group.wrap .grow { flex: 1; }
+dialog .section { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.account-list { display: grid; gap: 9px; list-style: none; padding: 0; margin: 13px 0; max-height: 220px; overflow: auto; }
+.account-list li { display: flex; align-items: center; gap: 8px; background: #fff; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; }
+.account-list li .button { margin-left: auto; }
+.account-list small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 780px) {
+  .shell { grid-template-columns: 220px minmax(0, 1fr); }
+  .content { padding: 21px 19px; }
+  .actions { padding: 11px 15px; }
+}
+@media (max-width: 560px) {
+  .shell { display: block; }
+  .sidebar { min-height: 0; height: auto; max-height: 44vh; position: static; padding: 11px 13px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { padding: 0 4px 9px; }
+  .brand-mark { width: 31px; height: 31px; font-size: 31px; }
+  .brand h1 { font-size: 21px; }
+  .entries { max-height: 150px; }
+  .row { padding: 8px 11px; }
+  .row-summary { -webkit-line-clamp: 1; margin-top: 2px; }
+  .rail-footer { display: flex; justify-content: space-between; align-items: center; gap: 4px; padding-top: 5px; }
+  .content { padding: 16px 12px; }
+  .actions { padding: 10px 12px; gap: 4px; }
+  .actions .button { padding: 6px 8px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" aria-label="草稿列表">
+    <header class="brand">
+      <span class="brand-mark" aria-hidden="true">”</span>
+      <h1>拾句</h1><small>X 引用助手</small>
+    </header>
+    <div class="tabs" role="tablist" aria-label="草稿状态">
+      <button id="review-tab" role="tab" aria-selected="true">待审阅</button>
+      <button id="archive-tab" role="tab" aria-selected="false">已归档</button>
+    </div>
+    <div class="entries" id="entries"></div>
+    <div class="rail-footer">
+      <button class="button plain" id="accounts-open">订阅账号 <span id="account-count"></span></button>
+      <div class="rail-status">
+        <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+        <p id="sync-state">正在打开工作区…</p>
+        <button class="button plain small" id="sync-now" title="立即检查新帖" aria-label="立即检查新帖">↻</button>
+        <button class="button plain small" id="settings-open">设置</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="content">
+      <div class="titlebar"><h2>引用草稿</h2><span class="pill" id="origin" hidden></span><button class="button" id="paste-open">＋ 粘贴原帖</button></div>
+      <p id="save-error" class="warning" role="alert" hidden></p>
+      <div id="empty" class="empty"><div><h3 id="empty-title">正在加载草稿</h3><p id="empty-text"></p></div></div>
+      <section id="detail" hidden aria-label="草稿详情">
+        <article class="card original">
+          <header>
+            <div class="group"><span class="avatar" id="source-avatar" aria-hidden="true"></span><div><strong id="handle"></strong><p id="posted"></p></div></div>
+            <a id="source-link" target="_blank" rel="noopener noreferrer" hidden>查看原帖 ↗</a>
+          </header>
+          <p class="source-body short" id="original"></p>
+          <button id="expand-source" class="button plain small" aria-expanded="false" hidden>查看全文</button>
+        </article>
+        <section class="card writing" aria-labelledby="writing-title">
+          <header>
+            <h3 id="writing-title">我的引用</h3>
+            <span id="writing-status" class="mnemonic" role="status"></span>
+            <button class="button plain small" id="undo" hidden>撤回改写</button>
+            <button class="button plain small" id="rewrite">换一版</button>
+            <button class="button plain small" id="save-draft" hidden>保存草稿</button>
+          </header>
+          <textarea id="draft" aria-labelledby="writing-title" aria-describedby="weight" maxlength="30000" spellcheck="false"></textarea>
+          <footer>
+            <span class="pill" id="draft-mode"></span>
+            <button class="button plain small" id="mention" hidden>补上 @作者</button>
+            <span class="count" id="weight"></span>
+          </footer>
+        </section>
+        <p class="warning" id="entry-warning" hidden></p>
+        <p class="mnemonic" id="entry-help"></p>
+      </section>
+    </div>
+    <footer class="actions" id="entry-actions" hidden>
+      <button class="button plain" id="archive-entry">归档</button>
+      <button class="button plain danger" id="delete-entry">删除</button>
+      <button class="button push" id="copy">复制文案</button>
+      <button class="button primary" id="copy-open" hidden>复制并打开原帖 ↗</button>
+    </footer>
+  </main>
+</div>
+
+<div class="toast" role="status" id="toast" hidden></div>
+
+<dialog id="paste-dialog" aria-labelledby="paste-title">
+  <div class="dialog-title"><h2 id="paste-title">粘贴原帖</h2></div>
+  <form id="paste-form">
+    <label class="field">X 原帖链接或 @用户名
+      <input id="paste-address" placeholder="https://x.com/用户名/status/帖子编号" maxlength="2048" required>
+    </label>
+    <label class="field">原帖正文 <textarea id="paste-text" maxlength="30000" required></textarea></label>
+    <p class="warning" id="paste-error" role="alert" hidden></p>
+    <div class="dialog-controls"><button type="button" class="button" data-close="paste-dialog">取消</button><button class="button primary" id="paste-submit">生成草稿</button></div>
+  </form>
+</dialog>
+
+<dialog id="accounts-dialog" aria-labelledby="accounts-title">
+  <div class="dialog-title"><h2 id="accounts-title">订阅账号</h2><button class="button plain small" data-close="accounts-dialog">关闭</button></div>
+  <p class="mnemonic">收取公开账号新发的原创帖和引用帖。多个账号可用空格或逗号隔开。</p>
+  <form id="accounts-form" class="group wrap">
+    <input id="accounts-input" aria-label="X 用户名或主页链接" placeholder="@用户名或主页链接" maxlength="4096" required>
+    <button class="button primary">添加</button>
+  </form>
+  <ul class="account-list" id="account-list"></ul>
+  <div class="group wrap">
+    <label class="grow"><input type="checkbox" id="auto-sync"> 自动检查</label>
+    <label for="interval">间隔</label>
+    <select id="interval"><option value="1">1 分钟</option><option value="5">5 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">60 分钟</option></select>
+  </div>
+  <p class="mnemonic" id="account-guide"></p>
+  <p class="warning" id="accounts-error" role="alert" hidden></p>
+  <div class="dialog-controls"><button class="button" id="accounts-settings">设置读取凭据</button><button class="button" id="dialog-sync">立即检查</button><button class="button primary" data-close="accounts-dialog">完成</button></div>
+</dialog>
+
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <div class="dialog-title"><h2 id="settings-title">设置</h2><button class="button plain small" data-close="settings-dialog">关闭</button></div>
+  <section class="section">
+    <h3>X API 读取凭据</h3>
+    <p class="mnemonic" id="token-state"></p>
+    <form class="group wrap" id="token-form">
+      <input id="token" type="password" aria-label="X Bearer Token" placeholder="粘贴 X Bearer Token" autocomplete="off" maxlength="4096" required>
+      <button class="button">保存凭据</button>
+    </form>
+    <div class="group wrap">
+      <button class="button plain small danger" id="token-remove" hidden>移除凭据</button>
+      <a href="https://console.x.com/" target="_blank" rel="noopener noreferrer">X 开发者控制台 ↗</a>
+    </div>
+    <p class="warning" id="credential-error" role="alert" hidden></p>
+  </section>
+  <section class="section">
+    <h3>写作方式</h3>
+    <div class="group wrap"><select class="grow" id="model" aria-label="写作模型"><option value="">本地提炼</option></select><button class="button" id="scan-models">查找本机模型</button></div>
+    <p class="mnemonic" id="model-state">选择已下载的 Ollama 模型可生成中文短评。模型连接异常时保留本地提炼。</p>
+  </section>
+  <div class="dialog-controls"><label class="grow"><input type="checkbox" id="show-demos"> 展示示例草稿</label><button class="button primary" data-close="settings-dialog">完成</button></div>
+  <p class="warning" id="settings-error" role="alert" hidden></p>
+</dialog>
+
+<dialog id="delete-dialog" aria-labelledby="delete-title">
+  <div class="dialog-title"><h2 id="delete-title">删除这份草稿？</h2></div>
+  <p class="mnemonic">将同时清除本机保存的原文和草稿。</p>
+  <div class="dialog-controls"><button class="button" data-close="delete-dialog">取消</button><button class="button danger" id="confirm-delete">删除草稿</button></div>
+</dialog>
+
+<script>
+"use strict";
+
+const id = name => document.getElementById(name);
+const show = (name, yes) => { id(name).hidden = !yes; };
+const setText = (name, text) => { id(name).textContent = text; };
+const entryUrl = entry => "/api/entries/" + encodeURIComponent(entry.id);
+const dateFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+const clockFormat = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit" });
+const sourceLabel = { demo: "示例", pasted: "手动添加", feed: "自动收取" };
+let state = null;
+let selected = null;
+let archiveView = false;
+let expanded = false;
+let models = [];
+let editing = null;
+let saveTimer;
+let toastTimer;
+let requestVersion = 0;
+let lastNotice = 0;
+let deletingId = null;
+let accountFocus = null;
+
+async function api(path, method = "GET", payload) {
+  const options = { method, cache: "no-store", headers: { "X-Shiju-Client": "local" } };
+  if (payload !== undefined) {
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(payload);
+  }
+  const reply = await fetch(path, options);
+  if (reply.status === 204) return null;
+  const data = await reply.json();
+  if (!reply.ok) {
+    const error = new Error(data.detail || "操作失败，请稍后重试。");
+    error.status = reply.status;
+    throw error;
+  }
+  return data;
+}
+
+function toast(message) {
+  clearTimeout(toastTimer);
+  setText("toast", message);
+  show("toast", true);
+  toastTimer = setTimeout(() => show("toast", false), 4200);
+}
+
+function message(idName, value) {
+  setText(idName, value || "");
+  show(idName, !!value);
+}
+
+function activeEntry() {
+  return state?.entries.find(item => item.id === selected) || null;
+}
+
+function visibleEntries() {
+  return (state?.entries || []).filter(item => item.archived === archiveView).sort((a, b) => {
+    if (a.origin === "demo" || b.origin === "demo") return Number(a.origin === "demo") - Number(b.origin === "demo");
+    return Date.parse(b.created) - Date.parse(a.created);
+  });
+}
+
+function avatar(element, handle) {
+  const parts = handle.split("_").filter(Boolean);
+  element.textContent = (parts.length > 1 ? parts[0][0] + parts[1][0] : handle.slice(0, 2)).toUpperCase();
+  element.dataset.tone = [...handle].reduce((sum, char) => (sum + char.codePointAt(0)) % 4, 0);
+}
+
+function element(tag, className, value) {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  if (value !== undefined) item.textContent = value;
+  return item;
+}
+
+function listRender() {
+  const visible = visibleEntries();
+  const entries = state?.entries || [];
+  setText("review-tab", "待审阅 " + entries.filter(item => !item.archived).length);
+  setText("archive-tab", "已归档 " + entries.filter(item => item.archived).length);
+  id("review-tab").setAttribute("aria-selected", !archiveView);
+  id("archive-tab").setAttribute("aria-selected", archiveView);
+  if (!visible.some(item => item.id === selected) && !editing) {
+    selected = visible[0]?.id || null;
+    expanded = false;
+  }
+  const fragment = document.createDocumentFragment();
+  for (const item of visible) {
+    const button = element("button", "row");
+    button.type = "button";
+    button.dataset.entry = item.id;
+    button.setAttribute("aria-current", item.id === selected ? "true" : "false");
+    const heading = element("span", "row-title");
+    const mark = element("span", "avatar");
+    avatar(mark, item.handle);
+    heading.append(mark, element("strong", "", "@" + item.handle), element("span", "row-meta",
+      item.origin === "demo" ? "示例" : clockFormat.format(new Date(item.created))));
+    button.append(heading, element("span", "row-summary", item.text || "原帖没有可读取的文字"));
+    fragment.append(button);
+  }
+  const focusedEntry = document.activeElement?.dataset?.entry;
+  id("entries").replaceChildren(fragment);
+  if (focusedEntry) {
+    Array.from(id("entries").children).find(button => button.dataset.entry === focusedEntry)?.focus({ preventScroll: true });
+  }
+}
+
+const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : null;
+function localWeight(text) {
+  const normalized = text.normalize("NFC").replace(
+    /(?<![\w@])(?:https?:\/\/|www\.)[^\s<>\u3000，。！？；：「」『』“”]+/giu,
+    match => {
+      let url = match.replace(/[.,!?;:'"]+$/u, "");
+      while (url.endsWith(")") && (url.match(/\)/g) || []).length > (url.match(/\(/g) || []).length) url = url.slice(0, -1);
+      return "x".repeat(23) + match.slice(url.length);
+    }
+  );
+  const characters = segmenter ? Array.from(segmenter.segment(normalized), part => part.segment) : Array.from(normalized);
+  return characters.reduce((count, cluster) => {
+    if (/\p{Emoji_Presentation}|\ufe0f|\u20e3/u.test(cluster)) return count + 2;
+    return count + [...cluster].reduce((sum, char) => {
+      const n = char.codePointAt(0);
+      return sum + (n <= 4351 || n >= 8192 && n <= 8205 || n >= 8208 && n <= 8223 || n >= 8242 && n <= 8247 ? 1 : 2);
+    }, 0);
+  }, 0);
+}
+
+function draftIndicators(entry) {
+  const draft = id("draft").value;
+  const weight = draft === entry.draft ? entry.weight : localWeight(draft);
+  const canCopy = draft.trim() !== "" && draft.trim() !== "@" + entry.handle && weight <= 280;
+  setText("weight", "预计长度 " + weight + " / 280");
+  id("weight").classList.toggle("over", weight > 280);
+  show("mention", !draft.startsWith("@" + entry.handle));
+  show("save-draft", !!editing);
+  id("copy").disabled = !canCopy;
+  id("copy-open").disabled = !canCopy;
+}
+
+function detailRender() {
+  const item = activeEntry();
+  show("empty", !item);
+  show("detail", !!item);
+  show("entry-actions", !!item);
+  show("origin", !!item);
+  if (!item) {
+    setText("empty-title", archiveView ? "还没有归档" : "没有待审阅的草稿");
+    setText("empty-text", archiveView ? "审阅后点「归档」，就能在这里找到草稿。" : "粘贴一条原帖，或订阅账号来接收新帖。");
+    return;
+  }
+  setText("origin", sourceLabel[item.origin]);
+  id("origin").classList.toggle("demo", item.origin === "demo");
+  avatar(id("source-avatar"), item.handle);
+  setText("handle", "@" + item.handle);
+  setText("posted", item.origin === "demo" ? "虚构原帖"
+    : (item.origin === "pasted" ? "粘贴于 " : "发布于 ") + dateFormat.format(new Date(item.created)));
+  setText("original", item.text || "原帖没有可读取的文字。");
+  const canExpand = item.text.length > 110 || item.text.split("\n").length > 4;
+  show("expand-source", canExpand);
+  id("original").classList.toggle("short", canExpand && !expanded);
+  id("expand-source").setAttribute("aria-expanded", expanded);
+  setText("expand-source", expanded ? "收起原帖" : "查看全文");
+  show("source-link", !!item.link);
+  if (item.link) id("source-link").href = item.link;
+  else id("source-link").removeAttribute("href");
+  if (!editing && id("draft").value !== item.draft) id("draft").value = item.draft;
+  const generating = state.generating.includes(item.id);
+  setText("writing-status", generating ? "正在撰写…" : "");
+  show("rewrite", (!item.warning || (item.excerptOnlyProblem && state.localModel)) && !generating);
+  show("undo", item.previous !== null);
+  setText("draft-mode", editing ? "编辑中" : item.mode);
+  message("entry-warning", item.warning);
+  setText("entry-help", item.link ? "复制后，在原帖点击转帖图标，选「引用」，粘贴并核对后发布。"
+    : item.origin === "demo" ? "示例仅供试用。粘贴真实原帖链接与正文后，可复制文案并打开原帖。"
+    : "这份草稿没有原帖链接。复制文案后，请前往原帖选择「引用」。");
+  setText("archive-entry", item.archived ? "移回待审阅" : "归档");
+  show("copy-open", !!item.link);
+  id("copy").classList.toggle("primary", !item.link);
+  draftIndicators(item);
+}
+
+function statusRender() {
+  const limited = state.nextAllowed && new Date(state.nextAllowed) > new Date();
+  const failed = state.accounts.find(item => item.error);
+  const latest = state.accounts.map(item => item.checked).filter(Boolean).sort().at(-1);
+  let status = "自动检查已关闭";
+  if (state.syncing) status = "正在检查新帖…";
+  else if (state.enabled && limited) status = clockFormat.format(new Date(state.nextAllowed)) + " 后重试";
+  else if (state.enabled && failed) status = "@" + failed.handle + " 检查失败";
+  else if (state.enabled) status = latest ? clockFormat.format(new Date(latest)) + " 已检查" : "每 " + state.interval + " 分钟检查";
+  setText("sync-state", status);
+  id("status-dot").classList.toggle("on", state.enabled);
+  id("status-dot").classList.toggle("warn", state.enabled && !!(limited || failed));
+  id("sync-now").disabled = id("dialog-sync").disabled = !state.enabled || state.syncing || !!limited;
+  setText("account-count", state.accounts.length ? "(" + state.accounts.length + ")" : "");
+  document.title = state.pending ? "(" + state.pending + ") 拾句 · X 引用助手" : "拾句 · X 引用助手";
+  message("save-error", state.saveProblem);
+}
+
+function accountRender() {
+  const fragment = document.createDocumentFragment();
+  for (const account of state.accounts) {
+    const row = element("li");
+    const mark = element("span", "avatar");
+    avatar(mark, account.handle);
+    const details = element("div");
+    details.append(element("strong", "", "@" + account.handle),
+      element("small", "", account.error || (account.checked ? "上次检查 · " + dateFormat.format(new Date(account.checked)) : "等待首次检查")));
+    const remove = element("button", "button plain small", "移除");
+    remove.type = "button";
+    remove.dataset.account = account.id;
+    row.append(mark, details, remove);
+    fragment.append(row);
+  }
+  if (!state.accounts.length) fragment.append(element("li", "", "还没有订阅账号。"));
+  const focused = document.activeElement?.dataset?.account;
+  id("account-list").replaceChildren(fragment);
+  if (focused) {
+    Array.from(id("account-list").querySelectorAll("button")).find(button => button.dataset.account === focused)?.focus();
+  }
+  id("auto-sync").checked = state.enabled;
+  id("auto-sync").disabled = !state.accounts.length || !state.hasToken;
+  id("interval").value = state.interval;
+  setText("account-guide", state.hasToken
+    ? "X API 按量计费。请保持应用运行。自动收取的草稿在本机保留 24 小时。"
+    : "在设置中保存 X Bearer Token 后可开启检查。");
+}
+
+function settingsRender() {
+  setText("token-state", state.hasToken ? "已保存到系统凭据库" : "粘贴和编辑草稿无需 X 读取凭据。");
+  show("token-remove", state.hasToken);
+  message("credential-error", state.credentialProblem);
+  id("show-demos").checked = state.showDemos;
+  const options = [...new Set([...models, state.localModel])].filter(Boolean).sort();
+  const menu = id("model");
+  const currentOptions = Array.from(menu.options).slice(1).map(option => option.value);
+  if (JSON.stringify(options) !== JSON.stringify(currentOptions)) {
+    menu.replaceChildren(new Option("本地提炼", ""), ...options.map(model => new Option(model, model)));
+  }
+  menu.value = state.localModel;
+}
+
+function render() {
+  listRender();
+  detailRender();
+  statusRender();
+  if (id("accounts-dialog").open) accountRender();
+  if (id("settings-dialog").open) settingsRender();
+}
+
+async function refresh() {
+  const version = ++requestVersion;
+  try {
+    const result = await api("/api/state");
+    if (version !== requestVersion) return;
+    state = result;
+    render();
+    if (state.notice && state.noticeId !== lastNotice) {
+      lastNotice = state.noticeId;
+      toast(state.notice);
+    }
+  } catch (error) {
+    if (version === requestVersion) message("save-error", error.message || "暂时连接不到本机服务。");
+  }
+}
+
+function putEntry(updated) {
+  if (!state) return;
+  const index = state.entries.findIndex(item => item.id === updated.id);
+  if (index < 0) state.entries.unshift(updated);
+  else state.entries[index] = updated;
+}
+
+function noteDraftChange() {
+  const item = activeEntry();
+  if (!item) return;
+  if (!editing) editing = { id: item.id, base: item.draft, value: item.draft, inFlight: null };
+  editing.value = id("draft").value;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => void flushDraft(), 550);
+  setText("draft-mode", "编辑中");
+  draftIndicators(item);
+}
+
+async function flushDraft() {
+  clearTimeout(saveTimer);
+  const change = editing;
+  if (!change) return true;
+  if (change.inFlight) {
+    if (!await change.inFlight) return false;
+    return editing ? flushDraft() : true;
+  }
+  const text = change.value;
+  change.inFlight = (async () => {
+    try {
+      ++requestVersion;
+      const updated = await api("/api/entries/" + encodeURIComponent(change.id), "PATCH", {
+        draft: text, expectedDraft: change.base
+      });
+      ++requestVersion;
+      putEntry(updated);
+      change.base = updated.draft;
+      if (editing === change && change.value === text) editing = null;
+      render();
+      return true;
+    } catch (error) {
+      if (error.status === 409) {
+        await refresh();
+        const latest = activeEntry();
+        if (latest?.id === change.id) change.base = latest.draft;
+        toast("草稿已在后台更新。你的文字已保留，如需覆盖请点「保存草稿」。");
+        clearTimeout(saveTimer);
+      } else {
+        toast(error.message || "草稿暂时未保存。");
+      }
+      return false;
+    } finally {
+      change.inFlight = null;
+    }
+  })();
+  const saved = await change.inFlight;
+  if (saved && editing === change && change.value !== text) return flushDraft();
+  return saved;
+}
+
+async function navigate(action) {
+  if (!await flushDraft()) return;
+  expanded = false;
+  action();
+  render();
+}
+
+async function action(operation, errorId) {
+  if (errorId) message(errorId, "");
+  try {
+    ++requestVersion;
+    await operation();
+    await refresh();
+    return true;
+  } catch (error) {
+    if (errorId) message(errorId, error.message);
+    else toast(error.message);
+    await refresh();
+    return false;
+  }
+}
+
+function openDialog(name) {
+  if (!id(name).open) id(name).showModal();
+}
+
+id("entries").addEventListener("click", event => {
+  const row = event.target.closest("[data-entry]");
+  if (row) void navigate(() => { selected = row.dataset.entry; });
+});
+id("review-tab").addEventListener("click", () => void navigate(() => { archiveView = false; }));
+id("archive-tab").addEventListener("click", () => void navigate(() => { archiveView = true; }));
+id("expand-source").addEventListener("click", () => { expanded = !expanded; detailRender(); });
+id("draft").addEventListener("input", noteDraftChange);
+id("draft").addEventListener("blur", () => { if (editing) void flushDraft(); });
+id("save-draft").addEventListener("click", () => void flushDraft());
+id("mention").addEventListener("click", () => {
+  const item = activeEntry();
+  if (!item) return;
+  id("draft").value = "@" + item.handle + " " + id("draft").value;
+  id("draft").focus();
+  noteDraftChange();
+});
+
+id("paste-open").addEventListener("click", async () => {
+  if (await flushDraft()) {
+    message("paste-error", "");
+    openDialog("paste-dialog");
+    id("paste-address").focus();
+  }
+});
+document.addEventListener("keydown", event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && id("paste-dialog").open) {
+    event.preventDefault();
+    id("paste-form").requestSubmit();
+  }
+});
+document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => id(button.dataset.close).close()));
+
+id("paste-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (id("paste-submit").disabled) return;
+  id("paste-submit").disabled = true;
+  try {
+    await action(async () => {
+      const item = await api("/api/entries", "POST", { address: id("paste-address").value, text: id("paste-text").value });
+      putEntry(item);
+      selected = item.id;
+      archiveView = item.archived;
+      expanded = false;
+      id("paste-form").reset();
+      id("paste-dialog").close();
+    }, "paste-error");
+  } finally {
+    id("paste-submit").disabled = false;
+  }
+});
+
+async function rewrite(undo) {
+  if (!await flushDraft()) return;
+  const item = activeEntry();
+  if (!item) return;
+  await action(async () => putEntry(await api(entryUrl(item) + "/rewrite", "POST", { undo })));
+}
+id("rewrite").addEventListener("click", () => void rewrite(false));
+id("undo").addEventListener("click", () => void rewrite(true));
+id("archive-entry").addEventListener("click", async () => {
+  if (!await flushDraft()) return;
+  const item = activeEntry();
+  if (item) await action(async () => putEntry(await api(entryUrl(item), "PATCH", { archived: !item.archived })));
+});
+id("delete-entry").addEventListener("click", async () => {
+  if (!await flushDraft()) return;
+  deletingId = activeEntry()?.id;
+  if (deletingId) openDialog("delete-dialog");
+});
+id("confirm-delete").addEventListener("click", async () => {
+  const target = deletingId;
+  if (!target) return;
+  await action(async () => {
+    await api("/api/entries/" + encodeURIComponent(target), "DELETE");
+    id("delete-dialog").close();
+  });
+});
+
+async function copy(open) {
+  const item = activeEntry();
+  if (!item) return;
+  try {
+    // Start clipboard access and navigation while the user gesture is still active.
+    const copying = navigator.clipboard.writeText(id("draft").value);
+    if (open && item.link) window.open(item.link, "_blank", "noopener,noreferrer");
+    await copying;
+    toast(open ? "已复制，请在原帖选择「转帖 → 引用」并粘贴" : "已复制文案");
+  } catch {
+    id("draft").select();
+    toast("自动复制失败，已选中文案，可手动复制。");
+  }
+}
+id("copy").addEventListener("click", () => void copy(false));
+id("copy-open").addEventListener("click", () => void copy(true));
+
+id("accounts-open").addEventListener("click", () => {
+  message("accounts-error", "");
+  openDialog("accounts-dialog");
+  if (state) accountRender();
+});
+function openSettings(fromAccounts) {
+  accountFocus = fromAccounts;
+  if (fromAccounts) id("accounts-dialog").close();
+  message("settings-error", "");
+  openDialog("settings-dialog");
+  if (state) settingsRender();
+}
+id("settings-open").addEventListener("click", () => openSettings(false));
+id("accounts-settings").addEventListener("click", () => openSettings(true));
+id("settings-dialog").addEventListener("close", () => {
+  id("token").value = "";
+  if (accountFocus) {
+    openDialog("accounts-dialog");
+    if (state) accountRender();
+  }
+  accountFocus = false;
+});
+
+id("accounts-form").addEventListener("submit", event => {
+  event.preventDefault();
+  void action(async () => {
+    await api("/api/accounts", "POST", { handles: id("accounts-input").value });
+    id("accounts-input").value = "";
+  }, "accounts-error");
+});
+id("account-list").addEventListener("click", event => {
+  const button = event.target.closest("[data-account]");
+  if (button) void action(() => api("/api/accounts/" + encodeURIComponent(button.dataset.account), "DELETE"), "accounts-error");
+});
+function settings(payload, errorId) {
+  return action(() => api("/api/settings", "PATCH", payload), errorId);
+}
+id("auto-sync").addEventListener("change", () => void settings({ enabled: id("auto-sync").checked }, "accounts-error"));
+id("interval").addEventListener("change", () => void settings({ interval: Number(id("interval").value) }, "accounts-error"));
+id("model").addEventListener("change", () => void settings({ localModel: id("model").value }, "settings-error"));
+id("show-demos").addEventListener("change", () => void settings({ showDemos: id("show-demos").checked }, "settings-error"));
+id("sync-now").addEventListener("click", () => void action(() => api("/api/sync", "POST")));
+id("dialog-sync").addEventListener("click", () => void action(() => api("/api/sync", "POST"), "accounts-error"));
+id("token-form").addEventListener("submit", event => {
+  event.preventDefault();
+  void action(async () => {
+    await api("/api/token", "POST", { token: id("token").value });
+    id("token").value = "";
+  }, "settings-error");
+});
+id("token-remove").addEventListener("click", () => {
+  if (confirm("移除本机保存的 X API 凭据并关闭自动检查？")) {
+    void action(() => api("/api/token", "DELETE"), "settings-error");
+  }
+});
+id("scan-models").addEventListener("click", async () => {
+  id("scan-models").disabled = true;
+  setText("model-state", "正在查找本机模型…");
+  try {
+    const result = await api("/api/ollama/models");
+    models = result.models;
+    if (state) settingsRender();
+    setText("model-state", models.length ? "在上方选择要使用的本机模型。" : "未发现模型，请在 Ollama 下载本机对话模型。");
+  } catch (error) {
+    setText("model-state", error.message);
+  } finally {
+    id("scan-models").disabled = false;
+  }
+});
+window.addEventListener("beforeunload", event => {
+  if (editing) { event.preventDefault(); event.returnValue = true; }
+});
+
+void refresh();
+setInterval(() => { if (!document.hidden) void refresh(); }, 3500);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
+</script>
+</body>
+</html>
